@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nightmare's Supporter List</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:'Segoe UI',Arial,sans-serif}
+#board{position:fixed;left:24px;top:24px;overflow:hidden}
+.hd{padding:14px 18px;display:flex;flex-direction:column;gap:2px;font-weight:900;letter-spacing:.5px}
+.hd.split{flex-direction:row;justify-content:space-between;align-items:center;gap:12px}
+.hd small{font-weight:600;opacity:.85}
+.list{display:flex;flex-direction:column;padding:10px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:8px 12px}
+.rk{min-width:34px;text-align:center}
+.nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.am{font-weight:900;white-space:nowrap}
+.empty{padding:18px;text-align:center;opacity:.6}
+@keyframes in{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+#studio{position:fixed;right:0;top:0;bottom:0;width:370px;overflow:auto;padding:14px;display:none;border-left:2px solid var(--ac);font:13px 'Segoe UI',Arial,sans-serif;background:var(--pn);color:var(--st);z-index:5}
+#studio.on{display:block}
+#studio h2{margin:0;font-size:17px}
+#studio h3{margin:16px 0 6px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac);border-bottom:1px solid rgba(127,127,127,.4);padding-bottom:4px}
+.f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
+.f label{flex:1}
+#studio input[type=text],#studio input[type=number],#studio select,#studio textarea{background:rgba(127,127,127,.2);color:inherit;border:1px solid rgba(127,127,127,.45);border-radius:5px;padding:4px 6px;font:inherit;min-width:0}
+#studio select option{background:var(--pn);color:var(--st)}
+#studio input.hx{width:84px}
+#studio input[type=color]{width:34px;height:26px;border:0;padding:0;background:none}
+#studio input[type=range]{width:130px}
+#studio button,#qm button{background:rgba(127,127,127,.25);color:inherit;border:1px solid rgba(127,127,127,.5);border-radius:6px;padding:5px 9px;cursor:pointer;font:inherit}
+#studio button:hover,#qm button:hover{background:rgba(127,127,127,.45)}
+button.act{outline:2px solid var(--ac)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sr{display:grid;grid-template-columns:1fr 90px auto;gap:5px;margin:4px 0}
+.sr input{width:100%}
+#qm{position:fixed;left:calc((100% - 370px)/2);bottom:14px;transform:translateX(-50%);display:none;gap:6px;padding:8px;background:rgba(0,0,0,.82);border-radius:10px;z-index:9}
+#qm.on{display:flex}
+#qm button{color:#fff}
+.hint{opacity:.65;font-size:11px}
+.f button.sel{width:175px;text-align:left}
+.opts{flex-basis:100%;display:flex;flex-direction:column;gap:2px;max-height:190px;overflow:auto;background:rgba(127,127,127,.15);border-radius:6px;padding:4px}
+.opts button{text-align:left}
+.opts[hidden],.pk[hidden]{display:none}
+#studio button.sw{width:34px;height:26px;padding:0;border:2px solid rgba(127,127,127,.7)}
+.pk{flex-basis:100%;display:flex;gap:12px;align-items:center;padding:6px 0}
+.pk canvas{cursor:crosshair}
+.av{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;font-size:.7em;font-weight:900;margin-right:.7em;vertical-align:middle}
+.ft{padding:10px 18px 14px}
+.gt{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:14px;margin-bottom:6px}
+.ft .gt:last-child{margin-bottom:0}
+.gb{height:10px;background:rgba(127,127,127,.3);border-radius:99px;overflow:hidden}
+.gb i{display:block;height:100%;border-radius:99px}
+#studio textarea{width:100%}
+#studio .ttl{margin:0 0 4px;padding:6px 0 10px;text-align:center;font-size:19px;font-weight:900;letter-spacing:1.5px;color:var(--ac);border-bottom:2px solid var(--ac);text-shadow:0 0 14px color-mix(in srgb,var(--ac) 55%,transparent)}
+</style></head><body>
+<div id="board"></div><div id="studio"></div><div id="qm"></div>
+<script>
+const $=id=>document.getElementById(id),KEY='supportersStudio_v3';
+const PRE={
+gold:{accent:'#FFC83D',hi:'#FFD76A',h1:'#FFE08A',h2:'#E8A317',h3:'#9A6A00',ht:'#1A1200',bg:'#14110A',panel:'#1B160B',text:'#FFF4D6'},
+ice:{accent:'#5CCBFF',hi:'#9BE4FF',h1:'#CFF3FF',h2:'#4FB8F0',h3:'#1D5FA8',ht:'#04121F',bg:'#08131F',panel:'#0D1B2A',text:'#E6F6FF'},
+purple:{accent:'#B57BFF',hi:'#D2A8FF',h1:'#E3CCFF',h2:'#9B5CF0',h3:'#55269E',ht:'#14052A',bg:'#120A1F',panel:'#1A0F2B',text:'#F1E8FF'},
+crimson:{accent:'#FF4D5E',hi:'#FF8A94',h1:'#FFB3BA',h2:'#E0283C',h3:'#7A0F1C',ht:'#FFFFFF',bg:'#170A0D',panel:'#220D12',text:'#FFE9EC'},
+emerald:{accent:'#2EE59D',hi:'#8CF5C8',h1:'#B8FBE0',h2:'#17C37B',h3:'#0A6B45',ht:'#031A10',bg:'#07140E',panel:'#0C1D15',text:'#E4FFF3'},
+sunset:{accent:'#FF8A3D',hi:'#FFB27A',h1:'#FFD0A8',h2:'#F2622A',h3:'#9E2A12',ht:'#1F0800',bg:'#170B07',panel:'#22110B',text:'#FFEEE3'},
+mono:{accent:'#E5E7EB',hi:'#FFFFFF',h1:'#F3F4F6',h2:'#9CA3AF',h3:'#4B5563',ht:'#0B0B0C',bg:'#0E0E10',panel:'#17171A',text:'#F4F4F5'}};
+const PRN={gold:'Gold',ice:'Ice Blue',purple:'Purple',crimson:'Crimson',emerald:'Emerald',sunset:'Sunset',mono:'Mono'};
+const COLS=[['accent','Accent / Rank'],['hi','Highlight / Amount'],['h1','Header Color 1'],['h2','Header Color 2'],['h3','Header Color 3'],['ht','Header Text Color'],['bg','Board Background'],['panel','Editor Panel'],['text','Main Text']];
+const DISP={title:'TOP SUPPORTERS',sub:'Thank you for the support!',hsize:20,halign:'split',showSub:true,hTrans:false,showRank:true,rankStyle:'medal',top:0,showCur:true,cur:'PKR',fmt:'full',dec:0,width:420,gap:6,radius:14,opacity:90,supSize:18,amtSize:18,glow:true,first:true,sep:true,anim:true,rounded:true,listTrans:false,canvasTrans:true,font:'Arial Black',sort:'desc',merge:true,bars:true,avatar:false,total:true,goalOn:false,goal:100000,goalLabel:'Monthly goal',borderW:0,ver:4,blur:8,shade:true,scale:100,pos:'tl'};
+const FONTS=['Arial Black','Impact','Franklin Gothic Heavy','Segoe UI Black','Trebuchet MS','Verdana','Tahoma','Segoe UI','Arial','Georgia','Courier New'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const lum=h=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const HEX=/^#[0-9a-f]{6}$/i;
+const hx=v=>{v=String(v).trim();if(v[0]!=='#')v='#'+v;if(/^#[0-9a-f]{3}$/i.test(v))v='#'+[...v.slice(1)].map(c=>c+c).join('');return HEX.test(v)?v.toUpperCase():null};
+
+const D={sup:[],s:{preset:'gold',...PRE.gold,...DISP}};
+let animAll=true;const animIds=new Set();
+
+function apply(x){
+ const sp=x.supporters||x.sup;
+ if(Array.isArray(sp))D.sup=sp.filter(p=>p&&p.name!=null).map(p=>({id:p.id||uid(),name:String(p.name),amt:+p.amt||0}));
+ const st=x.settings||x.s;
+ if(st&&typeof st==='object')for(const k in D.s){
+  if(!(k in st)||typeof st[k]!==typeof D.s[k])continue;
+  if(COLS.some(c=>c[0]===k)&&!HEX.test(st[k]))continue;
+  D.s[k]=st[k]}
+ if(![0,3,5,10,15].includes(D.s.top))D.s.top=0;
+ if(st&&!(st.ver>=4)){D.s.opacity=Math.max(D.s.opacity,92);D.s.listTrans=false}
+}
+function load(){
+  D.sup=[
+   {id:'supporter-1',name:'6X BABA (UMAIR)',amt:68000},
+   {id:'supporter-2',name:'UNKNOWN',amt:30000},
+   {id:'supporter-3',name:'SENIOR',amt:24000},
+   {id:'supporter-4',name:'DS KING',amt:24000},
+   {id:'supporter-5',name:'GURPREET',amt:20000},
+   {id:'supporter-6',name:'GONDAL',amt:17000},
+   {id:'supporter-7',name:'7PM JUTT',amt:15000}
+  ];Object.assign(D.s,{preset:'gold',...PRE.gold,...DISP});
+  try{const raw=localStorage.getItem(KEY);if(raw){apply(JSON.parse(raw));if(D.s.top===5)D.s.top=0}}catch(e){}
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({supporters:D.sup,settings:D.s}))}catch(e){}};
+
+function fmt(n){
+ const s=D.s,d=+s.dec;let v=n,suf='';
+ if(s.fmt==='compact')for(const[k,l]of[[1e9,'B'],[1e6,'M'],[1e3,'K']])if(Math.abs(n)>=k){v=n/k;suf=l;break}
+ const t=v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+ return(s.showCur&&s.cur?s.cur+' ':'')+t+suf;
+}
+
+function render(){
+ const s=D.s,b=$('board'),r=s.rounded?+s.radius:0,R=document.documentElement.style;
+ R.setProperty('--ac',s.accent);R.setProperty('--pn',s.panel);R.setProperty('--st',lum(s.panel)>.4?'#111':'#f2f2f2');
+ document.body.style.background=s.canvasTrans?'transparent':'#1d1d1d';
+ const P=s.pos;Object.assign(b.style,{left:P[1]==='l'?'24px':'auto',right:P[1]==='r'?'24px':'auto',top:P[0]==='t'?'24px':'auto',bottom:P[0]==='b'?'24px':'auto',zoom:s.scale/100,width:s.width+'px',borderRadius:r+'px',fontFamily:`'${s.font}',Arial,sans-serif`,color:s.text,border:s.borderW?`${s.borderW}px solid ${s.accent}`:'none',
+  boxShadow:s.glow?`0 0 24px ${rgba(s.accent,.6)},0 0 60px ${rgba(s.accent,.3)}`:'none'});
+ const grad=`linear-gradient(90deg,${s.h1},${s.h2},${s.h3})`;
+ const htc=s.hTrans&&contrast(s.ht,s.bg)<3?s.accent:s.ht;
+ const hd=`<div class="hd ${s.halign==='split'?'split':''}" style="background:${s.hTrans?'none':grad};color:${htc};text-align:${s.halign==='center'?'center':'left'};font-size:${s.hsize}px;border-radius:${r}px ${r}px 0 0;border-bottom:3px solid ${s.accent}">
+  <span>${esc(s.title)}</span>${s.showSub?`<small style="font-size:${Math.round(s.hsize*.6)}px">${esc(s.sub)}</small>`:''}</div>`;
+ let src=D.sup;if(s.merge){const m=new Map();D.sup.forEach(p=>{const k=p.name.trim().toLowerCase(),e=m.get(k);if(e)e.amt+=p.amt;else m.set(k,{...p})});src=[...m.values()]}
+ const ranked=[...src].sort((a,b)=>b.amt-a.amt).map((x,i)=>({...x,rank:i+1}));
+  if(+s.top>0)ranked.splice(+s.top);
+ if(s.sort==='asc')ranked.reverse();
+ const medals=['🥇','🥈','🥉'],mx=Math.max(...ranked.map(x=>x.amt),1);
+ const rows=ranked.map((x,i)=>{
+  const pc=Math.max(3,x.amt/mx*100).toFixed(1),f=s.first&&x.rank===1,an=s.anim&&(animAll||animIds.has(x.id));
+  const rk=s.rankStyle==='medal'&&x.rank<=3?medals[x.rank-1]:String(x.rank).padStart(2,'0');
+  return `<div class="row" style="margin-bottom:${s.gap}px;background:${rgba(s.text,.06)};${s.shade?'text-shadow:0 1px 4px rgba(0,0,0,.9);':''}border-radius:${Math.max(0,r-6)}px;font-size:${s.supSize}px;${f?`background:${rgba(s.accent,.2)};box-shadow:inset 3px 0 0 ${s.accent};`:''}${s.bars&&x.amt>0?`background-image:linear-gradient(90deg,${rgba(s.accent,.22)} ${pc}%,transparent ${pc}%);`:''}${s.sep&&i<ranked.length-1?`border-bottom:1px solid ${rgba(s.text,.15)};`:''}${an?`animation:in .5s ${(i*.07).toFixed(2)}s both;`:''}">
+   ${s.showRank?`<span class="rk" style="color:${s.accent};${s.rankStyle==='medal'&&x.rank<=3?'':`background:${rgba(s.accent,.16)};border-radius:8px;padding:1px 6px;font-weight:900;`}">${rk}</span>`:'<span></span>'}
+   <span class="nm">${s.avatar?`<span class="av" style="background:${s.accent};color:${s.bg}">${esc([...x.name.trim()][0]||'?').toUpperCase()}</span>`:''}${esc(x.name)}</span>
+   <span class="am" style="color:${s.hi};font-size:${f?+s.amtSize+3:s.amtSize}px;${f&&s.glow?`text-shadow:0 0 10px ${rgba(s.accent,.8)}`:''}">${esc(fmt(x.amt))}</span></div>`}).join('');
+ const tot=D.sup.reduce((a,p)=>a+p.amt,0),lb=s.listTrans?'none':rgba(s.bg,s.opacity/100);let ft='';
+ if(s.total)ft+=`<div class="gt"><span>Total raised</span><span style="color:${s.hi}">${esc(fmt(tot))}</span></div>`;
+ if(s.goalOn&&s.goal>0){const q=tot/s.goal*100;ft+=`<div class="gt"><span>${esc(s.goalLabel)}</span><span>${Math.round(q)}% of ${esc(fmt(+s.goal))}</span></div><div class="gb"><i style="width:${Math.min(100,q).toFixed(1)}%;background:linear-gradient(90deg,${s.h2},${s.accent})"></i></div>`}
+ const br=ft?0:r;
+ b.innerHTML=hd+`<div class="list" style="background:${lb};backdrop-filter:blur(${s.blur}px);border-radius:0 0 ${br}px ${br}px">${rows||'<div class="empty">No supporters yet</div>'}</div>`+(ft?`<div class="ft" style="background:${lb};backdrop-filter:blur(${s.blur}px);border-top:1px solid ${rgba(s.text,.15)};border-radius:0 0 ${r}px ${r}px">${ft}</div>`:'');
+ animAll=false;animIds.clear();
+}
+function redraw(all){if(all)animAll=true;render();save();qmSync()}
+
+/* ---------- Studio ---------- */
+const F=[
+['Header',[['title','Title','txt'],['sub','Subtitle','txt'],['hsize','Header text size','rng',10,30],['halign','Alignment','sel',[['split','Title + subtitle'],['center','Centered'],['left','Left aligned']]],['showSub','Show subtitle','chk'],['hTrans','Transparent header','chk']]],
+['Ranks & Sorting',[['showRank','Show ranks','chk'],['rankStyle','Rank style','sel',[['medal','Medals 🥇🥈🥉 + 04…'],['num','Numeric 01, 02…']]],['top','Display','sel',[[0,'All supporters'],[3,'Top 3'],[5,'Top 5'],[10,'Top 10'],[15,'Top 15']]],['sort','Sorting','sel',[['desc','Highest amount first'],['asc','Lowest amount first']]],['merge','Merge duplicate names','chk']]],
+['Amounts',[['showCur','Show currency','chk'],['cur','Currency label','txt'],['fmt','Number format','sel',[['full','Full (125,000)'],['compact','Compact (125K)']]],['dec','Decimals','sel',[[0,'0'],[1,'1'],[2,'2']]],['amtSize','Amount text size','rng',10,28]]],
+['Layout',[['width','Overlay width','rng',280,900],['gap','Row spacing','rng',0,20],['radius','Corner radius','rng',0,28],['opacity','Panel opacity %','rng',0,100],['supSize','Supporter text size','rng',10,28],['borderW','Border thickness','rng',0,6],['scale','Overlay scale %','rng',50,150],['pos','Screen position','sel',[['tl','Top left'],['tr','Top right'],['bl','Bottom left'],['br','Bottom right']]],['blur','Background blur (px)','rng',0,24]]],
+['Goal & Totals',[['total','Show total raised','chk'],['goalOn','Show goal progress','chk'],['goalLabel','Goal label','txt'],['goal','Goal amount','num']]],
+['Transparency & Effects',[['listTrans','Transparent supporter list','chk'],['canvasTrans','Transparent OBS canvas','chk'],['glow','Glow','chk'],['first','First-place highlight','chk'],['sep','Entry separators','chk'],['anim','Entrance animation','chk'],['rounded','Rounded corners','chk'],['bars','Amount progress bars','chk'],['avatar','Initial avatars','chk'],['shade','Text shadow (readability)','chk']]],
+['Font',[['font','Font','sel',FONTS.map(f=>[f,f])]]]];
+const ctrl={};
+function mk([k,l,t,a,b]){
+ const w=document.createElement('div');w.className='f';w.innerHTML=`<label>${l}</label>`;
+ if(t==='txt'){const i=document.createElement('input');i.type='text';w.append(i);ctrl[k]=()=>i.value=D.s[k];i.oninput=()=>{D.s[k]=i.value;redraw()}}
+ else if(t==='num'){const i=document.createElement('input');i.type='number';i.style.width='110px';w.append(i);ctrl[k]=()=>i.value=D.s[k];i.oninput=()=>{D.s[k]=+i.value||0;redraw()}}
+ else if(t==='chk'){const i=document.createElement('input');i.type='checkbox';w.append(i);ctrl[k]=()=>i.checked=D.s[k];i.onchange=()=>{D.s[k]=i.checked;redraw()}}
+ else if(t==='rng'){const i=document.createElement('input'),o=document.createElement('span');i.type='range';i.min=a;i.max=b;o.style.cssText='width:28px;text-align:right';w.append(i,o);
+  ctrl[k]=()=>{i.value=D.s[k];o.textContent=D.s[k]};i.oninput=()=>{D.s[k]=+i.value;o.textContent=i.value;redraw()}}
+ else{const bt=document.createElement('button'),ls=document.createElement('div');bt.className='sel';ls.className='opts';ls.hidden=true;
+  const lab=v=>(a.find(o=>String(o[0])===String(v))||[0,v])[1];
+  a.forEach(([v,n])=>{const o=document.createElement('button');o.textContent=n;if(k==='font')o.style.fontFamily=`'${v}',Arial`;
+   o.onclick=()=>{D.s[k]=(k==='font'||isNaN(v))?v:+v;ls.hidden=true;ctrl[k]();redraw(k==='top'||k==='sort')};ls.append(o)});
+  bt.onclick=()=>ls.hidden=!ls.hidden;ctrl[k]=()=>bt.textContent=lab(D.s[k])+' ▾';w.append(bt,ls)}
+ return w;
+}
+function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))))};return[f(5),f(3),f(1)]}
+const rgb2hex=c=>'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+function hex2hsv(hex){const n=parseInt(hex.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+ if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return[h,mx?d/mx:0,mx]}
+function setColor(k,v){D.s[k]=v;D.s.preset='custom';markPreset();redraw()}
+function markPreset(){document.querySelectorAll('#pre button').forEach(b=>b.classList.toggle('act',b.dataset.p===D.s.preset))}
+function msg(t){const m=$('msg');m.textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>m.textContent='',4500)}
+function armBtn(id,label,fn){const b=$(id);let t;b.onclick=()=>{if(b.dataset.arm){clearTimeout(t);delete b.dataset.arm;b.textContent=label;fn()}else{b.dataset.arm=1;b.textContent='Click again to confirm';t=setTimeout(()=>{delete b.dataset.arm;b.textContent=label},3000)}}}
+const backup=()=>JSON.stringify({app:'SupportersStudio',version:3,supporters:D.sup,settings:D.s},null,2);
+function importText(t){try{snap();apply(JSON.parse(t));syncAll();drawList();redraw(true);msg('Backup imported ✓')}catch(e){msg('Invalid backup JSON')}}
+function syncAll(){Object.values(ctrl).forEach(f=>f());markPreset()}
+function drawList(){
+ $('cnt').textContent=D.sup.length;
+ $('sl').innerHTML=D.sup.map(p=>`<div class="sr" data-id="${p.id}"><input type="text" data-f="n" value="${esc(p.name)}"><input type="number" step="any" data-f="a" value="${p.amt}"><button data-del="${p.id}" title="Remove">✕</button></div>`).join('');
+}
+function buildStudio(){
+ $('studio').innerHTML=`<h2 class="ttl">NIGHTMARE'S SUPPORTER LIST</h2><div class="hint" style="text-align:center">E show/hide · Esc close · Ctrl+Z undo list · auto-saves</div>
+<h3>Supporters (<span id="cnt">0</span>)</h3>
+<div class="sr"><input type="text" id="nn" placeholder="Name"><input type="number" step="any" id="na" placeholder="Amount"><button id="add">Add</button></div>
+<div id="sl"></div><div class="btns"><button id="und">Undo</button><button id="srt">Sort list</button><button id="csv">Export CSV</button><button id="demo">Load demo</button><button id="clr">Clear list</button></div>
+<textarea id="bt" rows="3" placeholder="Bulk add: one per line, Name, Amount"></textarea><div class="btns"><button id="bulk">Bulk add</button></div>
+<h3>Theme presets</h3><div class="btns" id="pre"></div>
+<h3>Colors</h3><div id="cols"></div><div id="rest"></div>
+<h3>Backup &amp; reset</h3>
+<div class="btns"><button id="dl">Download JSON</button><button id="show">Show JSON</button><button id="cp">Copy</button><button id="imf">Import file</button><button id="imt">Import text</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
+<textarea id="bk" rows="4" style="width:100%" placeholder="Backup JSON shows here. Paste a backup and press Import text."></textarea>
+<div class="btns"><button id="rd">Reset display</button><button id="rc">Reset theme colors</button></div><div class="hint" id="msg"></div>`;
+ $('pre').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${PRN[k]}</button>`).join('');
+ $('pre').onclick=e=>{const p=e.target.dataset.p;if(p){Object.assign(D.s,PRE[p],{preset:p});syncAll();redraw()}};
+ COLS.forEach(([k,l])=>{
+  const w=document.createElement('div');w.className='f';
+  w.innerHTML=`<label>${l}</label><button class="sw" title="Pick color"></button><input type="text" class="hx" maxlength="7"><div class="pk" hidden><canvas width="150" height="150"></canvas><div><div class="hint">Brightness</div><input type="range" min="0" max="100" value="100" style="width:110px"></div></div>`;
+  const sw=w.children[1],h=w.children[2],pk=w.children[3],cv=pk.children[0],vr=pk.querySelector('input'),g=cv.getContext('2d');
+  let H=0,S=0,V=1,drag=false;
+  const draw=()=>{const im=g.createImageData(150,150),d=im.data;
+   for(let y=0;y<150;y++)for(let x=0;x<150;x++){const dx=x-75,dy=y-75,dist=Math.hypot(dx,dy);if(dist>75)continue;
+    const c=hsv((Math.atan2(dy,dx)*180/Math.PI+360)%360,dist/75,V),p=(y*150+x)*4;d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=255}
+   g.putImageData(im,0,0);const an=H*Math.PI/180,mx=75+Math.cos(an)*S*75,my=75+Math.sin(an)*S*75;
+   g.beginPath();g.arc(mx,my,6,0,7);g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.beginPath();g.arc(mx,my,7.5,0,7);g.lineWidth=1;g.strokeStyle='#000';g.stroke()};
+  const commit=()=>{const v=rgb2hex(hsv(H,S,V));h.value=v;sw.style.background=v;setColor(k,v);draw()};
+  const pick=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-75,dy=e.clientY-r.top-75;H=(Math.atan2(dy,dx)*180/Math.PI+360)%360;S=Math.min(1,Math.hypot(dx,dy)/75);commit()};
+  cv.onmousedown=e=>{drag=true;pick(e);e.preventDefault()};
+  addEventListener('mousemove',e=>{if(drag)pick(e)});addEventListener('mouseup',()=>drag=false);
+  vr.oninput=()=>{V=vr.value/100;commit()};
+  const load2=v=>{[H,S,V]=hex2hsv(v);vr.value=Math.round(V*100)};
+  sw.onclick=()=>{pk.hidden=!pk.hidden;if(!pk.hidden){load2(D.s[k]);draw()}};
+  h.oninput=()=>{const v=hx(h.value);if(v){sw.style.background=v;setColor(k,v);load2(v);if(!pk.hidden)draw()}};
+  h.onblur=()=>h.value=D.s[k];
+  ctrl['c_'+k]=()=>{sw.style.background=D.s[k];h.value=D.s[k];if(!pk.hidden){load2(D.s[k]);draw()}};$('cols').append(w)});
+ F.forEach(([n,fs])=>{const h=document.createElement('h3');h.textContent=n;$('rest').append(h);fs.forEach(f=>$('rest').append(mk(f)))});
+ $('add').onclick=()=>{const n=$('nn').value.trim(),a=parseFloat($('na').value);
+  if(!n||isNaN(a)){msg('Enter a name and an amount');return}
+  const p={id:uid(),name:n,amt:a};snap();D.sup.push(p);animIds.add(p.id);$('nn').value=$('na').value='';drawList();redraw();$('nn').focus()};
+ $('nn').onkeydown=$('na').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
+ $('sl').oninput=e=>{const row=e.target.closest('.sr'),p=row&&D.sup.find(x=>x.id===row.dataset.id);if(!p)return;
+  if(e.target.dataset.f==='n')p.name=e.target.value;else p.amt=parseFloat(e.target.value)||0;redraw()};
+ $('sl').onclick=e=>{const id=e.target.dataset.del;if(id){snap();D.sup=D.sup.filter(x=>x.id!==id);drawList();redraw()}};
+ armBtn('clr','Clear list',()=>{snap();D.sup=[];drawList();redraw();msg('Supporter list cleared')});
+ armBtn('rd','Reset display',()=>{Object.assign(D.s,DISP);syncAll();redraw(true);msg('Display settings reset')});
+ armBtn('rc','Reset theme colors',()=>{Object.assign(D.s,PRE.gold,{preset:'gold'});syncAll();redraw();msg('Theme colors reset')});
+ $('dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='supporters-backup.json';a.click();msg('Download started (if nothing happens, use Show JSON / Copy)')}catch(e){$('bk').value=backup();msg('Download unavailable, copy the JSON below')}};
+ $('show').onclick=()=>{$('bk').value=backup();msg('Backup shown below')};
+ $('cp').onclick=()=>{$('bk').value=backup();$('bk').select();try{document.execCommand('copy');msg('Copied to clipboard')}catch(e){msg('Press Ctrl+C to copy the selected text')}};
+ $('imf').onclick=()=>$('fi').click();
+ $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);e.target.value=''};
+ $('imt').onclick=()=>importText($('bk').value);
+ $('und').onclick=()=>{if(!hist.length){msg('Nothing to undo');return}D.sup=JSON.parse(hist.pop());drawList();redraw();msg('Undone')};
+ $('srt').onclick=()=>{snap();D.sup.sort((a,b)=>b.amt-a.amt);drawList();redraw()};
+ armBtn('demo','Load demo',()=>{snap();D.sup=[['Alex Morgan',52000],['Sam Rivera',38500],['Jordan Lee',25000],['Taylor Brooks',18200],['Casey Nguyen',12500],['Riley Patel',9800],['Morgan Ellis',7200]].map(([name,amt])=>({id:uid(),name,amt}));drawList();redraw(true);msg('Demo list loaded')});
+ $('csv').onclick=()=>{const t='Name,Amount\n'+D.sup.map(p=>`"${p.name.replace(/"/g,'""')}",${p.amt}`).join('\n');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='supporters.csv';a.click();msg('CSV download started')}catch(e){$('bk').value=t;msg('CSV shown below')}};
+ $('bulk').onclick=()=>{let n=0;snap();$('bt').value.split('\n').forEach(l=>{const m=l.trim().match(/^(.+?)[,;\t:]\s*([\d.,]+)\s*$/),a=m&&parseFloat(m[2].replace(/,/g,''));if(m&&!isNaN(a)){const q={id:uid(),name:m[1].trim(),amt:a};D.sup.push(q);animIds.add(q.id);n++}});$('bt').value='';drawList();redraw();msg(n?n+' supporters added':'No valid lines. Use: Name, Amount')};
+ syncAll();drawList();
+}
+
+const hist=[],snap=()=>{hist.push(JSON.stringify(D.sup));if(hist.length>30)hist.shift()};
+/* ---------- Quick menu & keys ---------- */
+const QB=[['Top 5',()=>D.s.top=5,()=>D.s.top===5],['Top 10',()=>D.s.top=10,()=>D.s.top===10],['Ranks',()=>D.s.showRank=!D.s.showRank,()=>D.s.showRank],['Currency',()=>D.s.showCur=!D.s.showCur,()=>D.s.showCur],['Glow',()=>D.s.glow=!D.s.glow,()=>D.s.glow],['Bars',()=>D.s.bars=!D.s.bars,()=>D.s.bars],['Total',()=>D.s.total=!D.s.total,()=>D.s.total],['Hide menu',()=>toggle(false)]];
+QB.forEach(([n,fn],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{fn();syncAll();redraw(n.startsWith('Top'))};$('qm').append(b)});
+function qmSync(){[...$('qm').children].forEach((b,i)=>b.classList.toggle('act',!!QB[i][2]&&QB[i][2]()))}
+function toggle(v){const on=v===undefined?!$('studio').classList.contains('on'):v;$('studio').classList.toggle('on',on);$('qm').classList.toggle('on',on)}
+addEventListener('keydown',e=>{
+ const t=e.target,typing=t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&/text|number|search/.test(t.type));
+ if(e.key==='Escape')toggle(false);
+ else if(e.key.toLowerCase()==='e'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggle();
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing&&$('studio').classList.contains('on')){e.preventDefault();$('und').click()}
+});
+/* keep other copies of this source (other scenes) in sync */
+addEventListener('storage',e=>{if(e.key===KEY&&!$('studio').classList.contains('on')){load();syncAll();drawList();render();qmSync()}});
+
+load();buildStudio();render();qmSync();
+</script></body></html>
